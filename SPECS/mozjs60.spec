@@ -11,8 +11,8 @@
 %endif
 
 Name:           mozjs%{major}
-Version:        60.7.0
-Release:        2%{?dist}
+Version:        60.9.0
+Release:        3%{?dist}
 Summary:        SpiderMonkey JavaScript library
 
 License:        MPLv2.0 and MPLv1.1 and BSD and GPLv2+ and GPLv3+ and LGPLv2+ and AFL and ASL 2.0
@@ -32,6 +32,12 @@ Patch0011:      tests-For-tests-that-are-skipped-on-64-bit-mips64-is-also.patch
 Patch12:        emitter.patch
 Patch13:        emitter_test.patch
 Patch14:        init_patch.patch
+
+# s390x fixes:
+# https://salsa.debian.org/gnome-team/mozjs60/blob/debian/master/debian/patches/enddianness.patch
+Patch15:        enddianness.patch
+# https://salsa.debian.org/gnome-team/mozjs60/blob/debian/master/debian/patches/jsproperty-endian.patch
+Patch16:        jsproperty-endian.patch
 
 # Patches from Fedora firefox package:
 Patch26:        build-icu-big-endian.patch
@@ -84,6 +90,10 @@ pushd ../..
 %patch12 -p1
 %patch13 -p1
 %patch14 -p1
+
+# s390x fixes
+%patch15 -p1
+%patch16 -p1
 
 # Patch for big endian platforms only
 %if 0%{?big_endian}
@@ -148,7 +158,45 @@ export RHEL_ALLOW_PYTHON2_FOR_BUILD=1
 # Fix permissions
 chmod -x %{buildroot}%{_libdir}/pkgconfig/*.pc
 
+# Avoid multilib conflicts
+case `uname -i` in
+  i386 | ppc | s390 | sparc )
+    wordsize="32"
+    ;;
+  x86_64 | ppc64 | s390x | sparc64 )
+    wordsize="64"
+    ;;
+  *)
+    wordsize=""
+    ;;
+esac
+
+if test -n "$wordsize"
+then
+  mv %{buildroot}%{_includedir}/mozjs-60/js-config.h \
+     %{buildroot}%{_includedir}/mozjs-60/js-config-$wordsize.h
+
+  cat >%{buildroot}%{_includedir}/mozjs-60/js-config.h <<EOF
+#ifndef JS_CONFIG_H_MULTILIB
+#define JS_CONFIG_H_MULTILIB
+
+#include <bits/wordsize.h>
+
+#if __WORDSIZE == 32
+# include "js-config-32.h"
+#elif __WORDSIZE == 64
+# include "js-config-64.h"
+#else
+# error "unexpected value for __WORDSIZE macro"
+#endif
+
+#endif
+EOF
+
+fi
+
 # Remove unneeded files
+rm %{buildroot}%{_bindir}/js%{major}
 rm %{buildroot}%{_bindir}/js%{major}-config
 rm %{buildroot}%{_libdir}/libjs_static.ajs
 
@@ -182,12 +230,21 @@ ln -s libmozjs-%{major}.so.0 %{buildroot}%{_libdir}/libmozjs-%{major}.so
 %{_libdir}/libmozjs-%{major}.so.0*
 
 %files devel
-%{_bindir}/js%{major}
 %{_libdir}/libmozjs-%{major}.so
 %{_libdir}/pkgconfig/*.pc
 %{_includedir}/mozjs-%{major}/
 
 %changelog
+* Tue Sep 10 2019 Kalev Lember <klember@redhat.com> - 60.9.0-3
+- Fix multilib conflicts in js-config.h
+
+* Sat Sep 07 2019 Kalev Lember <klember@redhat.com> - 60.9.0-2
+- Backport patches for s390x support
+- Resolves: #1746889
+
+* Tue Sep 03 2019 Kalev Lember <klember@redhat.com> - 60.9.0-1
+- Update to 60.9.0
+
 * Wed May 29 2019 Kalev Lember <klember@redhat.com> - 60.7.0-2
 - Enable gating
 
