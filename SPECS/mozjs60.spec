@@ -214,7 +214,7 @@ ln -s libmozjs-%{major}.so.0 %{buildroot}%{_libdir}/libmozjs-%{major}.so
 
 %check
 # Run SpiderMonkey tests
-/usr/bin/python2-for-tests tests/jstests.py -d -s -t 1800 --no-progress ../../js/src/js/src/shell/js \
+python2 tests/jstests.py -d -s -t 1800 --no-progress ../../js/src/js/src/shell/js \
 %ifarch %{ix86} x86_64 %{arm} aarch64 ppc ppc64le s390x
 ;
 %else
@@ -222,7 +222,7 @@ ln -s libmozjs-%{major}.so.0 %{buildroot}%{_libdir}/libmozjs-%{major}.so
 %endif
 
 # Run basic JIT tests
-/usr/bin/python2-for-tests jit-test/jit_test.py -s -t 1800 --no-progress ../../js/src/js/src/shell/js basic \
+python2 jit-test/jit_test.py -s -t 1800 --no-progress ../../js/src/js/src/shell/js basic \
 %ifarch %{ix86} x86_64 %{arm} aarch64 ppc ppc64le s390x
 ;
 %else
