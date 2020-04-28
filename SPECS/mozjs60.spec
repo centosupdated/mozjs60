@@ -12,7 +12,7 @@
 
 Name:           mozjs%{major}
 Version:        60.9.0
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        SpiderMonkey JavaScript library
 
 License:        MPLv2.0 and MPLv1.1 and BSD and GPLv2+ and GPLv3+ and LGPLv2+ and AFL and ASL 2.0
@@ -38,6 +38,10 @@ Patch14:        init_patch.patch
 Patch15:        enddianness.patch
 # https://salsa.debian.org/gnome-team/mozjs60/blob/debian/master/debian/patches/jsproperty-endian.patch
 Patch16:        jsproperty-endian.patch
+# https://salsa.debian.org/gnome-team/mozjs60/blob/debian/master/debian/patches/tests-Skip-a-test-on-s390x.patch
+Patch17:        tests-Skip-a-test-on-s390x.patch
+# https://salsa.debian.org/gnome-team/mozjs60/blob/debian/master/debian/patches/tests-Expect-a-test-to-fail-on-big-endian.patch
+Patch18:        tests-Expect-a-test-to-fail-on-big-endian.patch
 
 # Patches from Fedora firefox package:
 Patch26:        build-icu-big-endian.patch
@@ -94,6 +98,8 @@ pushd ../..
 # s390x fixes
 %patch15 -p1
 %patch16 -p1
+%patch17 -p1
+%patch18 -p1
 
 # Patch for big endian platforms only
 %if 0%{?big_endian}
@@ -208,16 +214,16 @@ ln -s libmozjs-%{major}.so.0 %{buildroot}%{_libdir}/libmozjs-%{major}.so
 
 %check
 # Run SpiderMonkey tests
-/usr/bin/python2 tests/jstests.py -d -s -t 1800 --no-progress ../../js/src/js/src/shell/js \
-%ifarch %{ix86} x86_64 %{arm} aarch64 ppc ppc64le
+/usr/bin/python2-for-tests tests/jstests.py -d -s -t 1800 --no-progress ../../js/src/js/src/shell/js \
+%ifarch %{ix86} x86_64 %{arm} aarch64 ppc ppc64le s390x
 ;
 %else
 || :
 %endif
 
 # Run basic JIT tests
-/usr/bin/python2 jit-test/jit_test.py -s -t 1800 --no-progress ../../js/src/js/src/shell/js basic \
-%ifarch %{ix86} x86_64 %{arm} aarch64 ppc ppc64le
+/usr/bin/python2-for-tests jit-test/jit_test.py -s -t 1800 --no-progress ../../js/src/js/src/shell/js basic \
+%ifarch %{ix86} x86_64 %{arm} aarch64 ppc ppc64le s390x
 ;
 %else
 || :
@@ -235,6 +241,11 @@ ln -s libmozjs-%{major}.so.0 %{buildroot}%{_libdir}/libmozjs-%{major}.so
 %{_includedir}/mozjs-%{major}/
 
 %changelog
+* Mon Feb 17 2020 Kalev Lember <klember@redhat.com> - 60.9.0-4
+- Update enddianness.patch with more s390x fixes
+- Enable tests on s390x again
+- Resolves: #1803824
+
 * Tue Sep 10 2019 Kalev Lember <klember@redhat.com> - 60.9.0-3
 - Fix multilib conflicts in js-config.h
 
